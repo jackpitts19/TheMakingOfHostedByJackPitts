@@ -22,7 +22,7 @@ import json
 import re
 from html import escape
 
-from seo_urls import BASE_URL, SHOW_CARD_ALT, SHOW_CARD_URL, UNLISTED_MARKER, to_url
+from seo_urls import BASE_URL, LIST_MARKER, SHOW_CARD_ALT, SHOW_CARD_URL, to_url
 from site_nav import CHROME_CSS, FOOTER_CSS, TOPNAV_CSS, footer_html, topnav_html
 
 SITE = "The Making Of Hosted By Jack Pitts"
@@ -497,7 +497,7 @@ def build_body(data: dict, related: list[tuple[str, str]]) -> str:
     )
     keep_reading = build_link_list("Keep reading", "", related, "More articles")
     return f"""<body>
-{UNLISTED_MARKER}
+{LIST_MARKER}
 
 {topnav_html()}
 

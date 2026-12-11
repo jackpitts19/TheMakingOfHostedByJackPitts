@@ -21,7 +21,7 @@ from generate_listicles import related_for
 from listicle_render import all_shows, anchor, render
 from listicles import ALL
 from listicles.common import DISCLOSURE, MARKET_CONTEXT, SHOW_NAME
-from seo_urls import BASE_URL, UNLISTED_MARKER, article_pages
+from seo_urls import BASE_URL, LIST_MARKER, article_pages, guide_pages
 
 ROOT = Path(__file__).parent.parent
 JSON_LD_RE = re.compile(r'<script type="application/ld\+json">(.*?)</script>', re.S)
@@ -222,34 +222,38 @@ class CommittedPagesAreFreshTests(unittest.TestCase):
 
 
 
-class UnlistedButIndexedTests(unittest.TestCase):
-    """The lists exist for search: indexable and in the sitemap, but no
-    regular page on the site links to them (only the lists link each other)."""
+class ListedAndIndexedTests(unittest.TestCase):
+    """The lists are linked like any other article (the Salt Creek Advisory
+    model): every one is on /articles and the homepage, can appear in episode
+    pages' related reading, and is indexable and in the sitemap."""
 
-    def _site_pages(self):
-        listicle_files = {f"{d['slug']}.html" for d in ALL}
-        pages = [ROOT / "articles.html", ROOT / "index.html", ROOT / "episodes.html"]
-        pages += sorted((ROOT / "episodes").glob("*.html"))
-        pages += [p for p in (ROOT / "articles").glob("*.html") if p.name not in listicle_files]
-        pages += [ROOT / n for n in ("about.html", "press.html", "be-a-guest.html", "404.html")]
-        return [p for p in pages if p.is_file()]
-
-    def test_no_regular_page_links_to_a_listicle(self):
-        for page in self._site_pages():
-            html = page.read_text(encoding="utf-8")
-            for data in ALL:
-                with self.subTest(page=page.name, slug=data["slug"]):
-                    self.assertNotIn(f'/articles/{data["slug"]}"', html)
-
-    def test_listicles_are_marked_unlisted(self):
+    def test_every_list_is_linked_from_the_articles_hub_and_homepage(self):
+        hub = (ROOT / "articles.html").read_text(encoding="utf-8")
+        home = (ROOT / "index.html").read_text(encoding="utf-8")
         for data in ALL:
             with self.subTest(slug=data["slug"]):
-                self.assertIn(UNLISTED_MARKER, _rendered(data))
+                self.assertIn(f'href="/articles/{data["slug"]}"', hub)
+                self.assertIn(f'href="/articles/{data["slug"]}"', home)
 
-    def test_related_reading_skips_listicles(self):
-        paths = {path for path, _ in article_pages()}
+    def test_lists_carry_the_list_marker(self):
         for data in ALL:
-            self.assertNotIn(f"/articles/{data['slug']}", paths)
+            with self.subTest(slug=data["slug"]):
+                self.assertIn(LIST_MARKER, _rendered(data))
+
+    def test_related_reading_includes_lists_and_guides_tells_them_apart(self):
+        all_paths = {path for path, _ in article_pages()}
+        guides = {path for path, _ in guide_pages()}
+        for data in ALL:
+            path = f"/articles/{data['slug']}"
+            self.assertIn(path, all_paths)
+            self.assertNotIn(path, guides)
+
+    def test_every_list_links_every_guide(self):
+        for data in ALL:
+            html = _rendered(data)
+            for path, _ in guide_pages():
+                with self.subTest(slug=data["slug"], guide=path):
+                    self.assertIn(f'href="{path}"', html)
 
     def test_listicles_stay_indexable_and_in_the_sitemap(self):
         sitemap = (ROOT / "sitemap.xml").read_text(encoding="utf-8")

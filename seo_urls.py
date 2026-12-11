@@ -137,9 +137,10 @@ def article_paths() -> list[str]:
     )
 
 
-# Marks an article that is published for search only: it is in the sitemap
-# and fully indexable, but site navigation and episode pages never link to it.
-UNLISTED_MARKER = "<!-- tmo:unlisted -->"
+# Marks a ranked podcast list (written by generate_listicles.py), so code can
+# tell the lists apart from the hand-written guides. Lists are linked like any
+# other article: from /articles, the homepage, episode pages, and each other.
+LIST_MARKER = "<!-- tmo:list -->"
 
 
 def article_pages() -> list[tuple[str, str]]:
@@ -151,13 +152,22 @@ def article_pages() -> list[tuple[str, str]]:
     on the article and the homepage (the <title> can be a shorter SEO variant).
     Falls back to the <title> when an article has no H1.
 
-    Unlisted articles (UNLISTED_MARKER in the file) are skipped: they stay
-    public, indexable, and in the sitemap, but no site page links to them.
+    Includes the ranked podcast lists; use guide_pages() for the hand-written
+    guides alone.
     """
+    return _pages(include_lists=True)
+
+
+def guide_pages() -> list[tuple[str, str]]:
+    """The hand-written guides only (every article without LIST_MARKER)."""
+    return _pages(include_lists=False)
+
+
+def _pages(include_lists: bool) -> list[tuple[str, str]]:
     pages: list[tuple[str, str]] = []
     for path in article_paths():
         html = source_file_for(path).read_text(encoding="utf-8")
-        if UNLISTED_MARKER in html:
+        if not include_lists and LIST_MARKER in html:
             continue
         title = _article_heading(html)
         if title:
