@@ -20,6 +20,10 @@ GUEST_LINES
 """
 
 SEO_TITLES: dict[str, str] = {
+    "58-acquisitions-2-5-billion-in-exits":
+        "Adam Coffey on 58 Acquisitions and $2.5 Billion in Exits",
+    "jessica-freiburg":
+        "Jessica Freiburg on Running Sassetti, a 100-Year-Old Firm",
     "melissa-banko":
         "Melissa Banko on Building Banko Design and Raising a Family",
     "from-selling-ice-to-building-a-140-person-pet-care-business-scott-burnley":
@@ -57,6 +61,12 @@ SEO_TITLES: dict[str, str] = {
 }
 
 GUEST_LINES: dict[str, str] = {
+    "58-acquisitions-2-5-billion-in-exits":
+        "Founding Partner of The Chairman Group, a four-time #1 bestselling "
+        "author, and a CEO for over 25 years who completed 58 acquisitions.",
+    "jessica-freiburg":
+        "Managing Partner of Sassetti, a Chicago-area accounting and advisory "
+        "firm founded in 1921, and the first woman to lead it.",
     "melissa-banko":
         "Founder of Banko Design, which she started in a spare bedroom in 2014, "
         "and CEO of BD Studio Collection.",
@@ -123,6 +133,8 @@ GUEST_LINES: dict[str, str] = {
 # only where the episode is clearly about one company. Several roles are
 # former roles, so this is "affiliation", never "worksFor".
 GUEST_ORGS: dict[str, str] = {
+    "58-acquisitions-2-5-billion-in-exits": "The Chairman Group",
+    "jessica-freiburg": "Sassetti",
     "melissa-banko": "Banko Design",
     "from-selling-ice-to-building-a-140-person-pet-care-business-scott-burnley": "Pet Station Country Club",
     "how-four-veterans-built-four-branches-bourbon-rick-franco-mike-trott": "Four Branches Bourbon",

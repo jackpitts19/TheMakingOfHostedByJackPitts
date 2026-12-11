@@ -526,3 +526,42 @@ class NormalizeDurationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FeedSignOffTests(unittest.TestCase):
+    """The feed ends some descriptions with "Hosted by Jack Pitts." That line
+    reached episodes.js on 2026-11-19 and failed the house-style test on every
+    run for three weeks, which froze the site on that episode."""
+
+    def test_trailing_sign_off_is_removed(self):
+        self.assertEqual(
+            strip_tags("<p>Connect with Adam.</p><p>Hosted by Jack Pitts.</p>"),
+            "Connect with Adam.",
+        )
+
+    def test_sign_off_without_period_is_removed(self):
+        self.assertEqual(strip_tags("Great talk. Hosted by Jack Pitts"), "Great talk.")
+
+    def test_show_name_mid_sentence_is_kept(self):
+        text = f"In this episode of {SHOW_NAME}, Adam and Jack talk."
+        self.assertEqual(strip_tags(text), text)
+
+
+class TopicColonNameTitleTests(unittest.TestCase):
+    def test_topic_colon_name_on_topic(self):
+        self.assertEqual(
+            extract_guest_name("58 Acquisitions, $2.5 Billion in Exits: Adam Coffey on Building Businesses"),
+            "Adam Coffey",
+        )
+
+    def test_name_colon_topic_is_unchanged(self):
+        self.assertEqual(
+            extract_guest_name("Melissa Banko: The Reality of Building a Business and Raising a Family"),
+            "Melissa Banko",
+        )
+
+    def test_pipe_format_is_unchanged(self):
+        self.assertEqual(
+            extract_guest_name("From Staff Accountant to Running a 100-Year-Old Firm | Jessica Freiburg"),
+            "Jessica Freiburg",
+        )

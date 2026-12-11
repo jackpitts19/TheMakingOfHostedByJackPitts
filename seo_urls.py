@@ -46,14 +46,15 @@ SHOW_CARD_ALT = "The Making Of Hosted By Jack Pitts, an entrepreneurship podcast
 #   "/about"       -> about.html       (the host)
 #   "/press"       -> press.html       (press coverage and press kit)
 #   "/be-a-guest"  -> be-a-guest.html  (how to come on the show, by email)
+#   "/listen"      -> listen.html      (every platform, social account, and how to help)
 #   "/privacy"     -> privacy.html     (privacy policy)
 #   "/terms"       -> terms.html       (terms and disclaimer)
 STATIC_PATHS: tuple[str, ...] = (
-    "/", "/episodes", "/articles", "/about", "/press", "/be-a-guest", "/privacy", "/terms",
+    "/", "/episodes", "/articles", "/about", "/press", "/be-a-guest", "/listen", "/privacy", "/terms",
 )
 
-# The homepage keeps one in-page anchor that other pages link to: the listen
-# strip (/#listen). Fragments are not distinct URLs to a crawler, so it is
+# The homepage keeps its short listen strip (id="listen"), but the nav and
+# footer now point at the full /listen page. Fragments are not distinct URLs to a crawler, so it is
 # covered by "/". Press, press kit, about and guests used to be homepage
 # sections; they are now their own pages above.
 HOMEPAGE_SECTIONS: tuple[str, ...] = ("listen",)
@@ -70,11 +71,20 @@ def _strip_quotes(text: str) -> str:
     return re.sub(r"^[\"“”'\s]+|[\"“”'\s]+$", "", text)
 
 
+# "58 Acquisitions, $2.5 Billion in Exits: Adam Coffey on Building Businesses".
+# The text before the colon is a topic (it has a digit or a comma), and the
+# guest is the two or three capitalised words after it, followed by "on".
+TOPIC_COLON_NAME_RE = re.compile(
+    r"^[^:]*[\d,][^:]*:\s*([A-Z][\w'\u2019.-]+(?:\s+[A-Z][\w'\u2019.-]+){1,2})\s+on\s"
+)
+
+
 def extract_guest_name(title: str) -> str:
     """Best-effort guest name from an episode title.
 
     Handles every title format the show has published:
       "Topic | Name"                 -> Name (text after the LAST pipe)
+      "Topic, $N: Name on Topic"     -> Name (topic with a digit or comma first)
       "From X to Y: Name"            -> Name (topic-first titles)
       "In The Making Of: Name"       -> Name
       "The Making Of Name: Topic"    -> Name
@@ -88,6 +98,9 @@ def extract_guest_name(title: str) -> str:
     if re.match(r"^From\s", t, flags=re.I):
         parts = re.split(r":|\s+with\s+", t, flags=re.I)
         return _strip_quotes(parts[-1]) if len(parts) > 1 else original
+    topic_first = TOPIC_COLON_NAME_RE.match(t)
+    if topic_first:
+        return topic_first.group(1)
     t = re.sub(r"^In\s+The\s+Making\s+Of:\s*", "", t, flags=re.I)
     t = re.sub(r"^The\s+Making\s+(Of|of)\s+", "", t, flags=re.I)
     t = re.split(r":|\s+with\s+|\s+from\s+", t, maxsplit=1, flags=re.I)[0]
