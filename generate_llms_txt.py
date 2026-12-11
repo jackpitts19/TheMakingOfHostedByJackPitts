@@ -5,8 +5,8 @@ Write llms.txt: a plain-text guide to the show for AI assistants.
 /llms.txt is a proposed convention for summarizing a site for language
 models. No major answer engine documents reading it, so it is a supplement:
 the sitemap and search indexing are still how pages get found. Visitors never
-see it and no page links to it. It lists the unlisted podcast lists alongside
-the rest of the site, with the same text the pages show.
+see it and no page links to it. It lists the podcast lists alongside the rest
+of the site, with the same text the pages show.
 
 Built from episodes.js, the listicles, and the hand-written guides, so it
 never drifts. Run after generate_listicles.py; CI runs it after every sync.
@@ -20,7 +20,7 @@ from generate_episode_pages import seo_title_for, written_guest_line
 from generate_sitemap import load_episodes
 from listicle_render import human_date
 from listicles import ALL
-from seo_urls import BASE_URL, ROOT, article_pages, episode_path, to_url
+from seo_urls import BASE_URL, ROOT, episode_path, guide_pages, to_url
 
 LLMS_TXT = ROOT / "llms.txt"
 SHOW = "The Making Of Hosted By Jack Pitts"
@@ -72,7 +72,7 @@ def build(episodes: list[dict]) -> str:
         f"- [{d['headline']}]({to_url('/articles/' + d['slug'])}): {d['og_description']} {picks_summary(d)}"
         for d in ALL
     )
-    guides = "\n".join(f"- [{title}]({to_url(path)})" for path, title in article_pages())
+    guides = "\n".join(f"- [{title}]({to_url(path)})" for path, title in guide_pages())
     pages = "\n".join(f"- [{label}]({to_url(path)})" for path, label in SITE_PAGES)
     # Episode titles often shorten the show's name ("The Making of ..."), so
     # each line names the show in full to keep the two apart.

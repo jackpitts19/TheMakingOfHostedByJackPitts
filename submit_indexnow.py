@@ -2,8 +2,7 @@
 """
 Tell Bing and the other IndexNow engines that pages are new or changed.
 
-Without this, a new page waits for an organic crawl, which is slow for pages
-nothing links to (the unlisted podcast lists). With it, Bing, Yandex, Naver,
+Without this, a new page waits for an organic crawl, which can take weeks. With it, Bing, Yandex, Naver,
 Seznam and Yep hear about them within seconds. Bing's index also feeds
 ChatGPT search and Copilot. Google does not take part in IndexNow; submit the
 sitemap in Search Console for Google.

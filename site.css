@@ -1428,3 +1428,16 @@ a.nav-mark { color: var(--ink); text-decoration: none; }
   .gr-name { font-size: 15.5px; }
   .gr-role { font-size: 12.5px; }
 }
+
+/* ---------- PODCAST LISTS (homepage, written by generate_listicles.py) ---------- */
+.home-lists-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 28px; margin-top: 8px; }
+.home-lists-grid a {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+  padding: 14px 0; border-bottom: 1px solid var(--line);
+  font-family: "Newsreader", Georgia, "Times New Roman", serif; font-weight: 600; font-size: 17px;
+  line-height: 1.3; color: var(--ink); text-decoration: none;
+}
+.home-lists-grid a span { color: var(--orange-dark); flex: none; }
+.home-lists-grid a:hover { color: var(--orange-dark); }
+@media (max-width: 900px) { .home-lists-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .home-lists-grid { grid-template-columns: 1fr; } }
