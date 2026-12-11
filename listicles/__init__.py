@@ -23,11 +23,15 @@ Field reference (strings marked HTML are inserted as-is, so escape `&`):
 """
 
 from listicles import (
+    boring_business,
     business,
     buying_selling,
     entrepreneurship,
+    family_business,
     how_i_built_this,
     leadership,
+    like_acquired,
+    private_equity,
     small_business,
     startup,
     storytelling,
@@ -42,4 +46,8 @@ ALL = (
     startup.LISTICLE,
     buying_selling.LISTICLE,
     leadership.LISTICLE,
+    boring_business.LISTICLE,
+    family_business.LISTICLE,
+    like_acquired.LISTICLE,
+    private_equity.LISTICLE,
 )
