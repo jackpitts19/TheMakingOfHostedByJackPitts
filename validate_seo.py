@@ -51,7 +51,7 @@ SITEMAP_XML = ROOT / "sitemap.xml"
 # globbed separately).
 SITE_PAGES = (
     "index.html", "episodes.html", "articles.html", "about.html", "press.html",
-    "be-a-guest.html", "privacy.html", "terms.html", "404.html",
+    "be-a-guest.html", "listen.html", "privacy.html", "terms.html", "404.html",
 )
 ROBOTS_TXT = ROOT / "robots.txt"
 SITEMAP_NS = {"sm": "http://www.sitemaps.org/schemas/sitemap/0.9"}

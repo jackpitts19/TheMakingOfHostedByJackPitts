@@ -19,6 +19,7 @@ on:
 
 permissions:
   contents: write
+  issues: write
 
 # One run at a time. A cron run and a push run that overlap would both try to
 # commit generated files; the second one waits instead of racing (and is never
@@ -47,9 +48,6 @@ jobs:
         # previous episode until someone fixes it by hand. Pinned so a new
         # Pillow release can't change share-card bytes or break the run.
         run: pip install "pillow==11.3.0"
-
-      - name: Run unit tests
-        run: python3 -m unittest discover tests
 
       - name: Sync new episodes into episodes.js
         # Adds every feed episode not already listed (capped per run). Retries
@@ -116,10 +114,46 @@ jobs:
           git pull --rebase origin main
           git push
 
+      - name: Run unit tests
+        # AFTER the commit, on purpose. From 2026-11-19 to 2026-12-11 these ran
+        # first, and a house-style test tripped on one new episode's feed text
+        # ("Hosted by Jack Pitts."). Every run then stopped before the sync, so
+        # the site sat on that episode for three weeks and missed the next one.
+        # A new episode must never wait on copy polish: validate_seo.py above
+        # still blocks a broken page, and a failure here still turns the run
+        # red and opens an issue (last step).
+        if: success() || failure()
+        run: python3 -m unittest discover tests
+
       - name: Check search and AI crawler access
         # Last, after the commit, so it can never hold up an episode sync. A
         # Cloudflare bot setting (Block AI bots, AI Labyrinth, bot fight mode,
         # managed robots.txt) can silently shut out Google, Bing, ChatGPT,
         # Claude or Perplexity. This turns the run red, and GitHub emails the
         # owner, if any of them stops getting the real pages.
+        if: success() || failure()
         run: python3 check_crawler_access.py
+
+      - name: Check the site is not behind the feed
+        # The backstop. Whatever broke above (a test, a script, a deploy
+        # setting), this compares the feed with episodes.js and fails if an
+        # episode older than a day is still missing, so the issue below opens.
+        if: always()
+        run: python3 check_freshness.py
+
+      - name: Open an issue when the sync fails
+        # A red run alone went unnoticed for three weeks. One open issue (not
+        # one per run) carries the latest failing run until someone closes it.
+        if: failure() && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Episode sync is failing"
+          body="The episode sync failed. New episodes may not reach the site until this is fixed. Latest failing run: $RUN_URL"
+          existing=$(gh issue list --state open --search "in:title \"$title\"" --json number -q '.[0].number')
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "Still failing: $RUN_URL"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi

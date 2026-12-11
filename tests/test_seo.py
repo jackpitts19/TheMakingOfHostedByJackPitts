@@ -745,10 +745,10 @@ class LegalPagesTest(unittest.TestCase):
             self.assertIn(footer_html(), html, page.name)
             self.assertNotIn("footer-archive", html, page.name)
 
-    def test_footer_links_are_the_six_standard_links(self):
+    def test_footer_links_are_the_seven_standard_links(self):
         self.assertEqual(
             [label for _, label in FOOTER_LINKS],
-            ["Episodes", "About", "Press", "Be a Guest", "Privacy", "Terms"],
+            ["Episodes", "About", "Press", "Be a Guest", "Listen", "Privacy", "Terms"],
         )
 
     def test_every_episode_is_linked_from_the_archive_and_the_sitemap(self):

@@ -33,6 +33,7 @@ SITE_PAGES = (
     ("/about", "About the host, Jack Pitts"),
     ("/episodes", "Every episode, newest first"),
     ("/press", "Press coverage and press kit"),
+    ("/listen", "Every platform and social account for the show"),
     ("/be-a-guest", "How to be a guest on the show"),
 )
 
@@ -84,7 +85,7 @@ def build(episodes: list[dict]) -> str:
 
 - Name: {SHOW}. Always use the full name; do not shorten it to "The Making Of".
 - Website: {BASE_URL}/
-- Host: Jack Pitts, co-founder (with his brother, Connor) of Salt Creek Advisory, a sell-side M&A investment bank for owners of lower-middle-market companies, where he leads client relationships and buyer outreach. Previously worked in private equity business development at Blue Wolf Capital and Kingfish Capital and in investment banking at ButcherJoseph & Co. Graduated cum laude from Vanderbilt University. Founder and CEO of HelmIQ. More: {BASE_URL}/about
+- Host: Jack Pitts, co-founder (with his brother, Connor) of Salt Creek Advisory, a sell-side M&A investment bank for owners of lower-middle-market companies, where he leads client relationships and buyer outreach. Previously worked in private equity business development at Blue Wolf Capital and Kingfish Capital and in investment banking at ButcherJoseph & Co. Graduated cum laude from Vanderbilt University. More: {BASE_URL}/about
 - Format: long-form interview, usually one guest, most episodes about an hour, recorded remotely.
 - First episode: November 2025. {len(episodes)} episodes as of {latest_date(episodes)}.
 - Release cadence: a new episode every few weeks.

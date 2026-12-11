@@ -113,6 +113,9 @@ def remove_en_dashes(text: str) -> str:
     return re.sub(r"\s*\u2013\s*", ", ", text)
 
 
+SIGN_OFF_RE = re.compile(r"\s*Hosted\s+by\s+Jack\s+Pitts\.?\s*$", re.I)
+
+
 def strip_tags(text: str) -> str:
     text = re.sub(r"<[^>]+>", " ", text or "")
     text = unescape(text)
@@ -124,6 +127,10 @@ def strip_tags(text: str) -> str:
     text = remove_em_dashes(text)
     text = remove_en_dashes(text)
     text = re.sub(r"\s+", " ", text).strip()
+    # The feed signs some descriptions off with "Hosted by Jack Pitts." The
+    # site names the host everywhere already, and the line fails house style,
+    # so it is dropped here, at the one funnel every description passes.
+    text = SIGN_OFF_RE.sub("", text).strip()
     # Same reasoning: the show name is always written one way on the site.
     return normalize_show_name(text)
 

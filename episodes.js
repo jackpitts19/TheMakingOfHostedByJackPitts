@@ -37,20 +37,40 @@
 
 window.EPISODES = [
   {
-    "date": "2026-11-19",
-    "dateLabel": "November 19, 2026",
-    "title": "58 Acquisitions, $2.5 Billion in Exits: Adam Coffey on Building Businesses",
-    "guest": "58 Acquisitions, $2.5 Billion in Exits",
-    "slug": "58-acquisitions-2-5-billion-in-exits",
-    "description": "Adam Coffey has spent over 25 years as a CEO, completed 58 acquisitions, and helped build companies that generated roughly $2.5 billion in exits. But his career started far from private equity. Adam grew up in Detroit as one of 10 kids, served in the U.S. Army, and spent a decade at GE during the Jack Welch era before going on to lead some of the country's largest private equity-backed businesses. Today, he's the Founding Partner of The Chairman Group, a four-time #1 bestselling author, and a coach to entrepreneurs and CEOs around the world. In this episode of The Making Of Hosted By Jack Pitts, Adam and Jack talk about buying and building businesses, what he learned during his time at GE, and why he believes business ownership is one of the best ways to build wealth. Adam also shares how one of his clients grew a business previously worth around $1.5 million to receiving a $31.7 million acquisition offer in just a few years. We also get into what he'd do if he were 23 again, why work ethic matters more to him than intelligence, the future of AI, and the opportunities he sees for the next generation of business owners. Adam even offered everyone listening a free copy of his latest book, The Opportunity Playbook , which covers how to find, finance, and buy a business. Just reach out to him on LinkedIn and ask for it. Connect with Adam: https://www.linkedin.com/in/adamecoffey/ The Chairman Group: https://www.chairmangroup.us/ Hosted by Jack Pitts.",
-    "duration": "58 min",
+    "date": "2026-12-10",
+    "dateLabel": "December 10, 2026",
+    "title": "From Staff Accountant to Running a 100-Year-Old Firm | Jessica Freiburg",
+    "guest": "Jessica Freiburg",
+    "slug": "jessica-freiburg",
+    "description": "Jessica Freiburg spent the first six months of her accounting career wondering if she had chosen the wrong profession. Eighteen years later, she was running the firm. Jessica is the Managing Partner of Sassetti, a Chicago-area accounting and advisory firm founded in 1921. She grew up in Quincy, Illinois, played college basketball at Illinois Wesleyan University, and joined Sassetti right out of college in 2004 when the firm had fewer than 20 employees. In this episode of The Making Of Hosted By Jack Pitts, Jessica and Jack talk about why she chose a smaller accounting firm, how she created opportunities for herself early in her career, and what it took to become the first female managing partner in the firm's history. Jessica also shares how volunteering helped her build her professional network, the importance of mentorship, and the challenges of taking over a business during a pandemic. We also get into the future of public accounting, how AI is changing the profession, the rise of private equity in the accounting industry, and why independent firms still have an opportunity to compete. Connect with Jessica: https://www.linkedin.com/in/jessicafreiburg/ Learn more about Sassetti: https://sassetti.com/ Enjoyed the episode? Follow The Making Of Hosted By Jack Pitts, leave a five-star rating, and share it with a friend!",
+    "duration": "46 min",
     "guestLinkedIn": "",
     "links": {
       "spotify": "https://open.spotify.com/show/4vUJmF28QI4N7WViFmFofH",
-      "apple": "https://podcasts.apple.com/us/podcast/the-making-of-hosted-by-jack-pitts/id1853933144",
+      "apple": "https://podcasts.apple.com/us/podcast/from-staff-accountant-to-running-a-100-year-old/id1853933144?i=1000806765823&uo=4",
+      "youtube": "https://www.youtube.com/watch?v=QmXZxOW6Uvo"
+    },
+    "guid": "23757ead-f091-41d7-8f2f-c3915f73c3e0",
+    "appleEpisodeId": "1000806765823",
+    "appleDescription": "Jessica Freiburg spent the first six months of her accounting career wondering if she had chosen the wrong profession. Eighteen years later, she was running the firm. Jessica is the Managing Partner of Sassetti, a Chicago-area accounting and advisory firm founded in 1921. She grew up in Quincy, Illinois, played college basketball at Illinois Wesleyan University, and joined Sassetti right out of college in 2004 when the firm had fewer than 20 employees. In this episode of The Making Of Hosted By Jack Pitts, Jessica and Jack talk about why she chose a smaller accounting firm, how she created opportunities for herself early in her career, and what it took to become the first female managing partner in the firm's history. Jessica also shares how volunteering helped her build her professional network, the importance of mentorship, and the challenges of taking over a business during a pandemic. We also get into the future of public accounting, how AI is changing the profession, the rise of private equity in the accounting industry, and why independent firms still have an opportunity to compete. Connect with Jessica: https://www.linkedin.com/in/jessicafreiburg/ Learn more about Sassetti: https://sassetti.com/ Enjoyed the episode? Follow The Making Of Hosted By Jack Pitts, leave a five-star rating, and share it with a friend!"
+  },
+  {
+    "date": "2026-11-19",
+    "dateLabel": "November 19, 2026",
+    "title": "58 Acquisitions, $2.5 Billion in Exits: Adam Coffey on Building Businesses",
+    "guest": "Adam Coffey",
+    "slug": "58-acquisitions-2-5-billion-in-exits",
+    "description": "Adam Coffey has spent over 25 years as a CEO, completed 58 acquisitions, and helped build companies that generated roughly $2.5 billion in exits. But his career started far from private equity. Adam grew up in Detroit as one of 10 kids, served in the U.S. Army, and spent a decade at GE during the Jack Welch era before going on to lead some of the country's largest private equity-backed businesses. Today, he's the Founding Partner of The Chairman Group, a four-time #1 bestselling author, and a coach to entrepreneurs and CEOs around the world. In this episode of The Making Of Hosted By Jack Pitts, Adam and Jack talk about buying and building businesses, what he learned during his time at GE, and why he believes business ownership is one of the best ways to build wealth. Adam also shares how one of his clients grew a business previously worth around $1.5 million to receiving a $31.7 million acquisition offer in just a few years. We also get into what he'd do if he were 23 again, why work ethic matters more to him than intelligence, the future of AI, and the opportunities he sees for the next generation of business owners. Adam even offered everyone listening a free copy of his latest book, The Opportunity Playbook , which covers how to find, finance, and buy a business. Just reach out to him on LinkedIn and ask for it. Connect with Adam: https://www.linkedin.com/in/adamecoffey/ The Chairman Group: https://www.chairmangroup.us/",
+    "duration": "58 min",
+    "guestLinkedIn": "https://www.linkedin.com/in/adamecoffey/",
+    "links": {
+      "spotify": "https://open.spotify.com/show/4vUJmF28QI4N7WViFmFofH",
+      "apple": "https://podcasts.apple.com/us/podcast/58-acquisitions-%242-5-billion-in-exits-adam-coffey-on/id1853933144?i=1000802928260&uo=4",
       "youtube": "https://www.youtube.com/watch?v=HRwYW72o3YI"
     },
-    "guid": "c1dba304-3ff9-4c63-937c-2f1ff81d2fd0"
+    "guid": "c1dba304-3ff9-4c63-937c-2f1ff81d2fd0",
+    "appleEpisodeId": "1000802928260",
+    "appleDescription": "Adam Coffey has spent over 25 years as a CEO, completed 58 acquisitions, and helped build companies that generated roughly $2.5 billion in exits. But his career started far from private equity. Adam grew up in Detroit as one of 10 kids, served in the U.S. Army, and spent a decade at GE during the Jack Welch era before going on to lead some of the country's largest private equity-backed businesses. Today, he's the Founding Partner of The Chairman Group, a four-time #1 bestselling author, and a coach to entrepreneurs and CEOs around the world. In this episode of The Making Of Hosted By Jack Pitts, Adam and Jack talk about buying and building businesses, what he learned during his time at GE, and why he believes business ownership is one of the best ways to build wealth. Adam also shares how one of his clients grew a business previously worth around $1.5 million to receiving a $31.7 million acquisition offer in just a few years. We also get into what he'd do if he were 23 again, why work ethic matters more to him than intelligence, the future of AI, and the opportunities he sees for the next generation of business owners. Adam even offered everyone listening a free copy of his latest book, The Opportunity Playbook, which covers how to find, finance, and buy a business. Just reach out to him on LinkedIn and ask for it. Connect with Adam: https://www.linkedin.com/in/adamecoffey/ The Chairman Group: https://www.chairmangroup.us/"
   },
   {
     "date": "2026-10-29",
