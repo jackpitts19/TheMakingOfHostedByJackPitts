@@ -11,13 +11,14 @@ Pages share the slug system used by generate_share_cards.py so the OG image
 URL (../share-cards/<slug>.png) always matches.
 """
 
+import collections
 import json
 import re
 from html import escape
 from urllib.parse import quote
 
 from seo_urls import BASE_URL as SITE_URL
-from seo_urls import ROOT, article_pages, episode_path, episode_slug, to_url
+from seo_urls import ROOT, article_pages, episode_path, episode_slug, source_file_for, to_url
 from seo_titles import GUEST_LINES, GUEST_ORGS, SEO_TITLES
 from sync_latest_episode import truncate_at_word
 
@@ -353,19 +354,66 @@ def build_related_cards(all_eps, current_idx, total):
     return "\n".join(out) or '<p style="color: var(--ink-soft);">More episodes coming soon.</p>'
 
 
-def build_related_reading(idx):
-    """Links from an episode page to the guides, plus the article archive.
+RELATED_READING_COUNT = 3
 
-    Articles are read from disk, so a new articles/*.html file appears here on
-    the next regeneration with no code change. The three shown rotate by
-    episode index rather than being identical on all sixteen pages, which
-    spreads internal links across the whole article set.
+
+EPISODE_LINK_RE = re.compile(r'href="/episodes/([^"#?/]+)[^"]*"')
+MAIN_RE = re.compile(r"<main\b.*?</main>", re.S | re.I)
+
+
+def episodes_linked_from(path: str) -> collections.Counter:
+    """How many times an article's body links to each episode slug.
+
+    Only <main> counts, so nav and footer links never make an article look
+    related to an episode.
+    """
+    try:
+        html = source_file_for(path).read_text(encoding="utf-8")
+    except OSError as exc:
+        print(f"warning: could not read {path}: {exc}", file=sys.stderr)
+        return collections.Counter()
+    main = MAIN_RE.search(html)
+    return collections.Counter(EPISODE_LINK_RE.findall(main.group(0) if main else html))
+
+
+def articles_citing(slug: str, pages: list[tuple[str, str]], idx: int = 0) -> list[tuple[str, str]]:
+    """Articles that link to this episode, most relevant first.
+
+    Relevance is how often the article links this episode (an article that
+    quotes a guest five times is more about them than one that names them
+    once), then how focused the article is (fewer distinct episodes cited).
+    Remaining ties rotate by episode index so no article leads every page.
+    """
+    cited = {path: episodes_linked_from(path) for path, _ in pages}
+    hits = [(i, page) for i, page in enumerate(pages) if cited[page[0]][slug]]
+
+    def rank(hit):
+        i, (path, _) = hit
+        return (-cited[path][slug], len(cited[path]), (i - idx) % len(pages))
+
+    return [page for _, page in sorted(hits, key=rank)]
+
+
+def build_related_reading(idx, slug=""):
+    """Links from an episode page to the articles, plus the article archive.
+
+    Articles that cite this episode come first, so each episode sits in a
+    cluster with the writing about it. Any remaining slots rotate through the
+    rest by episode index, which spreads internal links across the whole
+    article set. Articles are read from disk, so a new articles/*.html file
+    appears here on the next regeneration with no code change.
     """
     pages = article_pages()
     if not pages:
         return '<a href="/articles">Read the guides for founders <span class="read-arrow" aria-hidden="true">&rarr;</span></a>'
 
-    picks = [pages[(idx + offset) % len(pages)] for offset in range(min(3, len(pages)))]
+    picks = articles_citing(slug, pages, idx)[:RELATED_READING_COUNT] if slug else []
+    for offset in range(len(pages)):
+        if len(picks) >= min(RELATED_READING_COUNT, len(pages)):
+            break
+        candidate = pages[(idx + offset) % len(pages)]
+        if candidate not in picks:
+            picks.append(candidate)
     out = [
         f'<a href="{path}">{escape(title)} '
         f'<span class="read-arrow" aria-hidden="true">&rarr;</span></a>'
@@ -552,7 +600,7 @@ def build_page_html(idx, ep, all_eps, total):
         # or href="None". escape() because links.apple comes from Apple's API,
         # and a quote in a URL would inject an arbitrary attribute.
         related_cards=build_related_cards(all_eps, idx, total),
-        related_reading=build_related_reading(idx),
+        related_reading=build_related_reading(idx, slug),
         guest_request=GUEST_REQUEST,
         jack_site=JACK_SITE,
         topnav=topnav_html("/episodes"),
