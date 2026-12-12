@@ -1033,5 +1033,43 @@ class LlmsTxtTests(unittest.TestCase):
         self.assertNotIn("one-on-one", self.text)
 
 
+class RelatedReadingClusterTests(unittest.TestCase):
+    """Episode pages link first to the articles that cite that episode."""
+
+    def test_articles_that_cite_an_episode_come_first(self):
+        from generate_episode_pages import articles_citing
+        from seo_urls import article_pages
+
+        pages = article_pages()
+        for ep in load_episodes():
+            slug = episode_slug(ep)
+            citing = articles_citing(slug, pages, 0)
+            html = build_related_reading(0, slug)
+            hrefs = re.findall(r'href="([^"]+)"', html)
+            with self.subTest(slug=slug):
+                self.assertEqual(hrefs[-1], "/articles")
+                self.assertEqual(len(hrefs), 4)
+                self.assertEqual(len(set(hrefs)), 4)
+                expected = [path for path, _ in citing[:3]]
+                self.assertEqual(hrefs[: len(expected)], expected)
+
+    def test_articles_that_mention_an_episode_most_rank_first(self):
+        from generate_episode_pages import articles_citing, episodes_linked_from
+        from seo_urls import article_pages
+
+        pages = article_pages()
+        for ep in load_episodes():
+            slug = episode_slug(ep)
+            mentions = [episodes_linked_from(p)[slug] for p, _ in articles_citing(slug, pages, 0)]
+            with self.subTest(slug=slug):
+                self.assertTrue(mentions and all(mentions))
+                self.assertEqual(mentions, sorted(mentions, reverse=True))
+
+    def test_not_every_episode_page_leads_with_the_same_articles(self):
+        leads = {build_related_reading(i, episode_slug(ep)).split('"')[1]
+                 for i, ep in enumerate(load_episodes())}
+        self.assertGreater(len(leads), 3)
+
+
 if __name__ == "__main__":
     unittest.main()
