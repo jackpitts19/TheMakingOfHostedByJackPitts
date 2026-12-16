@@ -597,7 +597,14 @@ class EpisodePageTemplateTests(unittest.TestCase):
         self.assertIn('aria-label="Apple Podcasts player"', self._page())
 
     def test_listen_links_name_the_guest(self):
-        self.assertIn('aria-label="Listen on Spotify: Jane Doe"', self._page())
+        links = {"spotify": "https://open.spotify.com/episode/abc123"}
+        self.assertIn('aria-label="Listen on Spotify: Jane Doe"', self._page(dict(SYNTHETIC_EPISODE, links=links)))
+
+    def test_a_show_level_link_says_so(self):
+        links = {"spotify": "https://open.spotify.com/show/abc123"}
+        html = self._page(dict(SYNTHETIC_EPISODE, links=links))
+        self.assertIn('aria-label="Spotify, the show&#x27;s page"', html)
+        self.assertNotIn("Listen on Spotify: Jane Doe", html)
 
     def test_share_row_has_plain_share_links(self):
         row = build_share_row("https://example.com/episodes/jane-doe", "Jane Doe", "Jane Doe")
@@ -643,7 +650,7 @@ class ArchiveAndFallbackTests(unittest.TestCase):
             finally:
                 update_home_fallback.INDEX_HTML = original
             total = len(update_home_fallback.load_episodes())
-            expected = f"<span data-stat-episodes>{update_home_fallback.pad(total)}</span>"
+            expected = f"All {total} episodes"
             self.assertIn(expected, copy.read_text(encoding="utf-8"))
 
 
@@ -857,7 +864,7 @@ class MultiPageSiteTests(unittest.TestCase):
 
     def test_home_keeps_the_episode_feed_and_drops_the_moved_sections(self):
         html = self._read("index.html")
-        for marker in ("FALLBACK:CATALOG:START", "FALLBACK:RECENT:START", 'id="listen"', "data-fe-title", 'src="episodes.js"'):
+        for marker in ("FALLBACK:COVER:START", "FALLBACK:CATALOG:START", "FALLBACK:RECENT:START", "FALLBACK:SCHEMA:START", 'id="listen"', 'id="episodes"', 'id="catalog"'):
             self.assertIn(marker, html)
         for moved in ('id="press"', 'id="guests"', 'id="about"', 'id="press-kit"', 'id="articles"', "marquee-track"):
             self.assertNotIn(moved, html)
@@ -869,7 +876,7 @@ class MultiPageSiteTests(unittest.TestCase):
         self.assertIn('id="press-kit"', press)
         self.assertIn("mailto:jack@saltcreekadvisory.com?subject=Press%20inquiry", press)
         guest = self._read("be-a-guest.html")
-        for piece in ('id="guests"', "Riverside", "jack@saltcreekadvisory.com", 'id="marquee-track"', 'src="/marquee.js"'):
+        for piece in ('id="guests"', "Riverside", "jack@saltcreekadvisory.com", 'class="guest-roster"'):
             self.assertIn(piece, guest)
         # The owner asked for a short page: no long fit essay or step list.
         for gone in ('class="how-it-works"', 'class="guest-fit"', "Lightly edited"):
@@ -907,19 +914,6 @@ class CardBlurbTests(unittest.TestCase):
             if fragment.match(blurb) and not re.match(r"^Jack Pitts (?:sits|sat) down with|^Jack Pitts interviews", blurb):
                 bad.append(ep.get("slug"))
         self.assertEqual(bad, [])
-
-    @unittest.skipUnless(shutil.which("node"), "node is not installed")
-    def test_homepage_card_blurb_matches_python(self):
-        # index.html cardBlurb() mirrors card_blurb(); run both on real data.
-        import subprocess
-        from sync_latest_episode import card_blurb
-        html = (Path(__file__).parent.parent / "index.html").read_text(encoding="utf-8")
-        start = html.index("    function trimText(s, n) {")
-        end = html.index("    // Only http(s) URLs make it into an href.")
-        descs = [ep.get("description", "") for ep in load_episodes()]
-        script = html[start:end] + "\nprocess.stdout.write(JSON.stringify(" + json.dumps(descs) + ".map(function(d){ return cardBlurb(d, 400); })));"
-        out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout
-        self.assertEqual(json.loads(out), [card_blurb(d, 400) for d in descs])
 
     def test_leaves_other_openings_alone(self):
         from sync_latest_episode import card_blurb

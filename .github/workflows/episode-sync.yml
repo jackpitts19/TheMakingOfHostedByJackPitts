@@ -69,6 +69,14 @@ jobs:
         # down it changes nothing and exits 0.
         run: python3 resolve_youtube_links.py
 
+      - name: Make portraits for new episodes
+        # Cuts the guest's photo out of the episode's cover art. Must run before
+        # the page generators, which check whether the file exists. A missing
+        # picture never holds up an episode: pages print the issue number.
+        continue-on-error: true
+        timeout-minutes: 3
+        run: python3 generate_portraits.py
+
       - name: Regenerate episode assets and homepage fallback
         # Always runs. The old `git diff --quiet episodes.js` gate compared the
         # worktree to the index, which is empty on a push trigger because the
@@ -102,13 +110,13 @@ jobs:
         # is a NEW untracked file, like a new episode page or share card, still
         # commits it.
         run: |
-          if [ -z "$(git status --porcelain -- index.html episodes.js sitemap.xml llms.txt episodes.html episodes share-cards)" ]; then
+          if [ -z "$(git status --porcelain -- index.html episodes.js sitemap.xml llms.txt episodes.html episodes share-cards portraits)" ]; then
             echo "No repo changes detected."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add index.html episodes.js sitemap.xml llms.txt episodes.html episodes/*.html share-cards/*.png
+          git add index.html episodes.js sitemap.xml llms.txt episodes.html episodes/*.html share-cards/*.png portraits
           git commit -m $'chore: sync latest episode assets\n\nCo-Authored-By: Oz <oz-agent@warp.dev>'
           # Pick up anything pushed while this run was working, then push.
           git pull --rebase origin main
