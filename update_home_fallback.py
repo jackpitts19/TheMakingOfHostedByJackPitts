@@ -1,194 +1,226 @@
 #!/usr/bin/env python3
 """
-Regenerate the crawlable (no-JS) fallback content in index.html from episodes.js.
+Write the episode sections of the homepage (index.html) from episodes.js.
 
-The homepage renders Featured / From the Catalog / Recent Episodes with JS, but
-ships real HTML underneath so search engines and AI crawlers that do not run JS
-still see the latest episodes. That fallback used to be hand-written and went
-stale whenever sync_latest_episode.py added a new episode. This script keeps it
-in sync with episodes.js so the fallback always mirrors the newest episodes.
+The homepage is plain HTML: what a visitor, a search engine and an AI crawler
+see is the same markup, and the page never loads episodes.js. (It used to be
+drawn twice, once here and once by a script in the page, and the two had to be
+kept in step by hand.)
 
 It updates these zones in index.html:
-  - Masthead and stats: issue number, month, and the episode count
-    ([data-stat-episodes]) that no-JS visitors and crawlers read.
-  - Featured: the data-fe-* fields (newest episode).
-  - From the Catalog: pins between FALLBACK:CATALOG:START/END markers.
-  - Recent Episodes: cards between FALLBACK:RECENT:START/END markers.
+  - Masthead: issue number, month, and the episode count.
+  - COVER: the newest episode.
+  - RECENT: the four episodes before it.
+  - CATALOG: "Where to start", the hand-picked episodes in START_HERE.
+  - SCHEMA: the ItemList of recent episodes as JSON-LD.
 
-The footer no longer lists every episode: the /episodes archive (built by
-generate_episode_archive.py) links the whole catalog without JavaScript.
-
+Run after generate_portraits.py, so a new guest's portrait is found.
 Safe to run repeatedly; output is deterministic for a given episodes.js.
 """
 
 from __future__ import annotations
 
-import json
 import re
 import sys
 from datetime import datetime
+from html import escape
 
-from seo_urls import ROOT, episode_path
-from sync_latest_episode import card_blurb
+from generate_episode_pages import json_ld_script, load_episodes, split_title, written_guest_line
+from portraits import guest_name, portrait_html
+from seo_urls import ROOT, episode_path, episode_slug, to_url
+from sync_latest_episode import truncate_at_word
 
-EPISODES_JS = ROOT / "episodes.js"
 INDEX_HTML = ROOT / "index.html"
 
-SHOW_LINKS = {
-    "spotify": "https://open.spotify.com/show/4vUJmF28QI4N7WViFmFofH",
-    "apple": "https://podcasts.apple.com/us/podcast/the-making-of-hosted-by-jack-pitts/id1853933144",
-    "youtube": "https://www.youtube.com/channel/UC0Oo8G_-OHHekbC5kpyIRBg",
-}
+RECENT_COUNT = 4  # fills one row on a wide screen, two on a tablet
+SCHEMA_COUNT = 12
+SCHEMA_DESCRIPTION_LIMIT = 300
 
-# Mirrors the TAG_LABELS map and pickPinned() order in index.html's render layer.
-# The corner numeral is the episode's issue number, as in paintCatalog().
-TAG_META = {
-    "press": {"label": "As covered in the Riverside-Brookfield Landmark"},
-    "first": {"label": "The first episode"},
-    "pick": {"label": "Editor's Pick"},
-}
-PIN_ORDER = ["press", "first"]
+COVER_SIZES = "(max-width: 860px) calc(100vw - 32px), 430px"
+RECENT_SIZES = "(max-width: 600px) 112px, (max-width: 1100px) 44vw, 260px"
+START_SIZES = "(max-width: 600px) 112px, 220px"
 
-
-def esc(text: str) -> str:
-    return (
-        str(text or "")
-        .replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-    )
+# Editors' picks for someone new to the show: (episode slug, why, the story).
+# The stories are written by hand from each episode.
+START_HERE: tuple[tuple[str, str, str], ...] = (
+    (
+        "gary-dennis",
+        "The first episode",
+        "A side-hustle idea became Mammoth Holdings' first self-serve car wash. "
+        "More than thirty acquisitions followed.",
+    ),
+    (
+        "alex-dixon",
+        "Running something huge",
+        "Grew up in Las Vegas as a third-generation casino employee, worked on "
+        "Disney's Pixar deal at Goldman Sachs, and later ran Resorts World Las Vegas.",
+    ),
+    (
+        "dave-menz",
+        "Buying a business",
+        "Grew up poor in Flint. Spent seventeen years in a corporate job, then "
+        "bought a laundromat that was losing money and worked ninety-hour weeks to fix it.",
+    ),
+    (
+        "doug-taylor",
+        "As covered in the Riverside-Brookfield Landmark",
+        "Known as the Candyman. Built Taylor's Candy from a small family-run "
+        "operation into a candy distribution and manufacturing business.",
+    ),
+)
 
 
 def pad(n: int) -> str:
-    return f"0{n}" if n < 10 else str(n)
+    return f"{n:02d}"
 
 
-def page_href(ep: dict) -> str:
-    """Root-absolute, extensionless episode link.
+def story_headline(ep: dict) -> str:
+    """The episode's own title without the guest's name, which is set beside it.
 
-    Goes through seo_urls.episode_path, which honours a pinned episodes.js
-    "slug", so these links match the generated page filenames.
-
-    Root-absolute so the same string is correct from any page, and extensionless
-    because Cloudflare Pages 307-redirects the `.html` form (see seo_urls.py).
+    "From Law to Disney | Lou M" and "The Making Of Lou M: From Law to Disney"
+    both give "From Law to Disney", and so does "From Law to Disney: Lou M on
+    Pixie Dust". A title that is nothing but the name gives
+    the hand-written guest line.
     """
-    return episode_path(ep)
+    title = (ep.get("title") or "").strip()
+    guest = guest_name(ep)
+    if " | " in title:
+        return title.rsplit(" | ", 1)[0].strip()
+    head, colon, rest = title.partition(":")
+    if colon and guest and guest in head:
+        return rest.strip()
+    if guest and rest.strip().startswith(f"{guest} on "):
+        return head.strip()
+    if guest and split_title(title)[0] == f"The Making Of {guest}":
+        return written_guest_line(ep)
+    return title
 
 
-def load_episodes() -> list[dict]:
-    text = EPISODES_JS.read_text(encoding="utf-8")
-    m = re.search(r"window\.EPISODES\s*=\s*(\[.*\])\s*;\s*$", text, re.S)
-    if not m:
-        raise RuntimeError("Could not parse window.EPISODES block in episodes.js")
-    return json.loads(m.group(1))
+def issue_line(ep: dict, issue: int) -> str:
+    bits = [f"Issue No. {pad(issue)}", ep.get("dateLabel", ""), ep.get("duration", "")]
+    return "".join(f"<span>{escape(bit)}</span>" for bit in bits if bit)
 
 
-def platform_pills(ep: dict, include_connect: bool) -> str:
-    links = ep.get("links") or {}
-    sp = links.get("spotify") or SHOW_LINKS["spotify"]
-    ap = links.get("apple") or SHOW_LINKS["apple"]
-    yt = links.get("youtube") or SHOW_LINKS["youtube"]
-    rows = [
-        f'          <a class="ep-platform is-spotify" href="{sp}" target="_blank" rel="noopener">Spotify</a>',
-        f'          <a class="ep-platform is-apple" href="{ap}" target="_blank" rel="noopener">Apple</a>',
-        f'          <a class="ep-platform is-youtube" href="{yt}" target="_blank" rel="noopener">YouTube</a>',
-    ]
-    li = (ep.get("guestLinkedIn") or "").strip()
-    if include_connect and li:
-        rows.append(
-            f'          <a class="ep-platform is-linkedin" href="{li}" target="_blank" rel="noopener">Guest&#39;s LinkedIn</a>'
-        )
-    return "\n".join(rows)
+def name_and_story(ep: dict) -> str:
+    """The linked name and headline shared by every card."""
+    name = guest_name(ep)
+    story = story_headline(ep)
+    parts = [f'<span class="story-name">{escape(name)}</span>'] if name else []
+    if story:
+        parts.append(f'<span class="story-title">{escape(story)}</span>')
+    return " ".join(parts)
 
 
-def build_catalog(all_eps: list[dict]) -> str:
-    by_tag: dict[str, dict] = {}
-    for ep in all_eps:
-        tag = ep.get("tag")
-        if tag and tag not in by_tag:
-            by_tag[tag] = ep
-    pins = [by_tag[t] for t in PIN_ORDER if t in by_tag]
-    articles = []
-    for ep in pins:
-        meta = TAG_META.get(ep.get("tag"), {"label": "Highlight"})
-        href = page_href(ep)
-        # Issues count up from the oldest; all_eps is newest first.
-        issue = len(all_eps) - all_eps.index(ep)
-        corner = f'\n        <span class="pin-corner" aria-hidden="true">{pad(issue)}</span>'
-
-        articles.append(
-            f"""      <article class="pin">{corner}
-        <div class="pin-tag">{esc(meta["label"])}</div>
-        <div class="pin-date">{esc(ep.get("dateLabel", ""))}</div>
-        <h3><a class="ep-title-link" href="{href}">{esc(ep.get("title", ""))}</a></h3>
-        <p>{esc(card_blurb(ep.get("description", "")))}</p>
-        <div class="ep-platforms">
-{platform_pills(ep, include_connect=True)}
+def build_cover(ep: dict, issue: int) -> str:
+    """The buttons, then the newest guest: the reading order phones show."""
+    return f"""      <div class="cta-row">
+        <a class="btn btn-primary" href="{episode_path(ep)}">Play the latest</a>
+        <a class="btn btn-secondary" href="/episodes"><span>All {issue} episodes</span></a>
+      </div>
+      <a class="cover-story" href="{episode_path(ep)}">
+        {portrait_html(ep, issue, COVER_SIZES, decorative=True, priority=True, transition=True)}
+        <div class="cover-caption">
+          <p class="story-meta"><strong>The latest</strong>{issue_line(ep, issue)}</p>
+          <h2>{name_and_story(ep)}</h2>
         </div>
-        <a class="ep-read" href="{href}">Episode notes <span aria-hidden="true">&rarr;</span></a>
-      </article>"""
-        )
-    return "\n".join(articles)
+      </a>"""
 
 
 def build_recent(all_eps: list[dict], total: int) -> str:
-    # Four, not three: an even count fills the 2-column grid.
-    recent = all_eps[1:5]
-    last_idx = len(recent) - 1
     cards = []
-    for i, ep in enumerate(recent):
-        issue = pad(total - (i + 1))
-        span = ' style="grid-column: 1 / -1;"' if (i == last_idx and len(recent) % 2 != 0) else ""
-        href = page_href(ep)
+    for i, ep in enumerate(all_eps[1 : 1 + RECENT_COUNT], start=1):
+        issue = total - i
         cards.append(
-            f"""      <article class="ep fade-up is-in"{span}>
-        <span class="ep-numeral" aria-hidden="true">{issue}</span>
-        <div class="ep-issue">Issue No. {issue}</div>
-        <div class="ep-num">{esc(ep.get("dateLabel", ""))}</div>
-        <h3><a class="ep-title-link" href="{href}">{esc(ep.get("title", ""))}</a></h3>
-        <p>{esc(card_blurb(ep.get("description", "")))}</p>
-        <div class="ep-meta"><span>{esc(ep.get("duration", ""))}</span><span>Full episode</span></div>
-        <div class="ep-platforms">
-{platform_pills(ep, include_connect=True)}
+            f"""      <li><a class="story" href="{episode_path(ep)}">
+        {portrait_html(ep, issue, RECENT_SIZES, decorative=True, transition=True)}
+        <div>
+          <p class="story-meta">{issue_line(ep, issue)}</p>
+          <h3>{name_and_story(ep)}</h3>
         </div>
-        <a class="ep-read" href="{href}">Episode notes <span aria-hidden="true">&rarr;</span></a>
-      </article>"""
+      </a></li>"""
         )
     return "\n".join(cards)
 
 
+def build_start_here(all_eps: list[dict], total: int) -> str:
+    """The hand-picked episodes. A pick whose slug has gone is skipped, loudly."""
+    index = {episode_slug(ep): i for i, ep in enumerate(all_eps)}
+    cards = []
+    for slug, why, story in START_HERE:
+        if slug not in index:
+            print(f"WARNING: START_HERE names {slug!r}, which is not in episodes.js", file=sys.stderr)
+            continue
+        i = index[slug]
+        ep = all_eps[i]
+        # A portrait may glide between pages only once per page (portraits.py).
+        shown_above = i <= RECENT_COUNT
+        cards.append(
+            f"""      <li><a class="pick" href="{episode_path(ep)}">
+        {portrait_html(ep, total - i, START_SIZES, decorative=True, transition=not shown_above)}
+        <div>
+          <p class="pick-why">{escape(why)}</p>
+          <h3>{escape(guest_name(ep))}</h3>
+          <p class="pick-story">{escape(story)}</p>
+          <p class="story-meta">{issue_line(ep, total - i)}</p>
+        </div>
+      </a></li>"""
+        )
+    return "\n".join(cards)
+
+
+def build_schema(all_eps: list[dict]) -> str:
+    items = [
+        {
+            "@type": "ListItem",
+            "position": position,
+            "item": {
+                "@type": "PodcastEpisode",
+                "name": ep.get("title", ""),
+                "datePublished": ep.get("date", ""),
+                "description": truncate_at_word(ep.get("description") or "", SCHEMA_DESCRIPTION_LIMIT),
+                "url": to_url(episode_path(ep)),
+                "partOfSeries": {"@id": to_url("/") + "#podcast"},
+            },
+        }
+        for position, ep in enumerate(all_eps[:SCHEMA_COUNT], start=1)
+    ]
+    payload = {"@context": "https://schema.org", "@type": "ItemList", "itemListElement": items}
+    return f'<script type="application/ld+json">{json_ld_script(payload)}</script>'
+
+
 def replace_between(html: str, name: str, inner: str) -> str:
     pattern = re.compile(
-        r"(<!-- FALLBACK:" + name + r":START[^>]*-->)(.*?)(<!-- FALLBACK:" + name + r":END -->)",
+        r"(<!-- FALLBACK:" + name + r":START[^>]*-->)(.*?)([ \t]*<!-- FALLBACK:" + name + r":END -->)",
         re.S,
     )
     if not pattern.search(html):
         raise RuntimeError(f"Missing FALLBACK:{name} markers in index.html")
-    return pattern.sub(lambda m: m.group(1) + "\n" + inner + "\n      " + m.group(3), html)
+    return pattern.sub(lambda m: m.group(1) + "\n" + inner + "\n" + m.group(3), html)
 
 
 def set_text(html: str, open_tag: str, close_tag: str, value: str) -> str:
-    """Replace the text between two literal tags.
+    """Replace the text between two literal tags, everywhere the pair appears.
 
     Raises when the pattern is absent: a silent no-op here would leave a stale
-    value on the homepage while still reporting success, which is how the
-    Featured block could freeze after an unrelated index.html edit.
+    value on the homepage while still reporting success.
 
-    The replacement goes through a lambda because re.sub treats the replacement
-    as a template: an episode title containing a backslash (e.g. "AC\\DC") or
-    "\\g<0>" would otherwise raise "bad escape" or be silently expanded.
+    The replacement goes through a lambda because re.sub treats a string
+    replacement as a template, so a backslash in a title would break it.
     """
     pat = re.compile(re.escape(open_tag) + r".*?" + re.escape(close_tag))
     if not pat.search(html):
         raise RuntimeError(f"index.html: no match for {open_tag!r}...{close_tag!r}")
-    return pat.sub(lambda _: open_tag + value + close_tag, html, count=1)
+    return pat.sub(lambda _: open_tag + value + close_tag, html)
 
 
-def set_attr_href(html: str, marker: str, url: str) -> str:
-    pat = re.compile("(" + re.escape(marker) + r'\s+href=")[^"]*(")')
-    if not pat.search(html):
-        raise RuntimeError(f"index.html: no href to set for marker {marker!r}")
-    return pat.sub(lambda m: m.group(1) + url + m.group(2), html, count=1)
+def update_masthead(html: str, newest: dict, total: int) -> str:
+    html = set_text(html, "<strong data-mast-issue>", "</strong>", f"ISSUE NO. {pad(total)}")
+    try:
+        month = datetime.strptime(newest.get("date", ""), "%Y-%m-%d").strftime("%B %Y").upper()
+    except ValueError:
+        print(f"WARNING: could not parse date {newest.get('date')!r}; masthead month left as-is", file=sys.stderr)
+        return html
+    return set_text(html, "<span data-mast-date>", "</span>", month)
 
 
 def main() -> int:
@@ -196,36 +228,15 @@ def main() -> int:
     if not episodes:
         raise RuntimeError("episodes.js has no episodes")
     total = len(episodes)
-    featured = episodes[0]
 
-    html = INDEX_HTML.read_text(encoding="utf-8")
-
-    # Masthead: issue number tracks episode count, month tracks the newest episode.
-    html = set_text(html, "<strong data-mast-issue>", "</strong>", f"ISSUE NO. {pad(total)}")
-    # Same zero-padding as the runtime counter in index.html, so JS and no-JS agree.
-    html = set_text(html, "<span data-stat-episodes>", "</span>", pad(total))
-    try:
-        mast_month = datetime.strptime(featured.get("date", ""), "%Y-%m-%d").strftime("%B %Y").upper()
-        html = set_text(html, "<span data-mast-date>", "</span>", mast_month)
-    except ValueError:
-        print(f"WARNING: could not parse featured date {featured.get('date')!r}; masthead month left as-is")
-
-    # Featured (newest episode) fields.
-    html = set_text(html, "<span data-fe-date>", "</span>", esc(featured.get("dateLabel", "")))
-    html = set_text(html, "<span data-fe-duration>", "</span>", esc(featured.get("duration", "")))
-    html = set_text(html, '<h2 class="fe-title" data-fe-title>', "</h2>", esc(featured.get("title", "")))
-    html = set_text(html, '<p class="fe-desc" data-fe-desc>', "</p>", esc(card_blurb(featured.get("description", ""))))
-    html = set_text(html, "<span data-fe-issue>", "</span>", pad(total))
-    feat_spotify = (featured.get("links") or {}).get("spotify") or SHOW_LINKS["spotify"]
-    html = set_attr_href(html, "data-fe-link-spotify", feat_spotify)
-    html = set_attr_href(html, "data-fe-read-link", page_href(featured))
-
-    # Catalog + Recent zones.
-    html = replace_between(html, "CATALOG", build_catalog(episodes))
+    html = update_masthead(INDEX_HTML.read_text(encoding="utf-8"), episodes[0], total)
+    html = replace_between(html, "SCHEMA", build_schema(episodes))
+    html = replace_between(html, "COVER", build_cover(episodes[0], total))
     html = replace_between(html, "RECENT", build_recent(episodes, total))
+    html = replace_between(html, "CATALOG", build_start_here(episodes, total))
 
     INDEX_HTML.write_text(html, encoding="utf-8")
-    print(f"Updated index.html fallback. Featured: {featured.get('title')} (issue {pad(total)})")
+    print(f"Updated index.html. Cover: {episodes[0].get('title')} (issue {pad(total)})")
     return 0
 
 

@@ -1,6 +1,7 @@
 .git
 .github
 README.md
+SEO-MEASUREMENT.md
 SETUP-CLOUDFLARE.md
 deploy.sh
 wrangler.toml
@@ -20,6 +21,9 @@ __pycache__
 tests
 episodes.json
 tmo-podcast.skill
+
+# Notes for generate_portraits.py, not a picture.
+portraits/uncropped.txt
 
 # Share-card fonts are only read by generate_share_cards.py; the site loads
 # its web fonts from Google Fonts.

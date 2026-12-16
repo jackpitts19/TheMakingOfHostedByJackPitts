@@ -100,8 +100,9 @@
     <div class="eyebrow">Listen</div>
     <h1>Listen <em>everywhere</em>.</h1>
     <p class="lede">Every episode is free on every major podcast app, with full video on YouTube. Pick the one you already use.</p>
-    <div class="lp-player">
-      <iframe title="Play the latest episode on Spotify" src="https://open.spotify.com/embed/show/4vUJmF28QI4N7WViFmFofH?utm_source=generator&amp;theme=0" height="152" frameBorder="0" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" loading="lazy"></iframe>
+    <div class="lp-player" data-player>
+      <a class="btn btn-primary" href="https://open.spotify.com/show/4vUJmF28QI4N7WViFmFofH" target="_blank" rel="noopener" data-embed="https://open.spotify.com/embed/show/4vUJmF28QI4N7WViFmFofH?utm_source=generator&amp;theme=0" data-embed-title="The latest episode on Spotify">Play the latest episode here</a>
+      <div data-player-frame hidden></div>
     </div>
   </section>
 
@@ -190,7 +191,7 @@
     <div>
       <div class="lp-help-eyebrow">Help the show grow</div>
       <h2 id="lp-help">Rate it five stars. <em>Send it to a friend.</em></h2>
-      <p>About 350 people listen to each episode, and 54 of you have rated it five stars on Spotify. A rating, a share, and a YouTube subscribe are what help the next owner find the show.</p>
+      <p>A rating, a share, and a YouTube subscribe are what help the next owner find the show.</p>
     </div>
     <div class="lp-help-actions">
       <a class="btn btn-pill" href="https://podcasts.apple.com/us/podcast/the-making-of-hosted-by-jack-pitts/id1853933144" target="_blank" rel="noopener">Rate on Apple Podcasts</a>
@@ -240,6 +241,7 @@
   </div>
 </footer>
 
+<script src="/player.js" defer></script>
 <script>
   // Fade-up reveal for sections marked with .fade-up (same as the homepage).
   (function() {

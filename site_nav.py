@@ -141,7 +141,7 @@ def footer_html() -> str:
 # Footer rules for pages outside site.css (site.css carries the same rules).
 FOOTER_CSS = r"""
 /* Footer (site_nav.py) */
-footer .socials { display: flex; gap: 16px; }
+footer .socials { display: flex; flex-wrap: wrap; gap: 12px 16px; }
 footer .socials a {
   color: var(--cream); width: 38px; height: 38px; border-radius: 50%;
   background: rgba(255,255,255,0.08);
@@ -206,4 +206,15 @@ footer .mark span { font-style: normal; font-weight: 700; }
     -webkit-mask-image: none; mask-image: none;
   }
 }
+"""
+
+
+# For the generated pages; site.css carries the same block (checked by the tests).
+FONT_FALLBACK_CSS = r"""
+/* Fallback fonts stretched to the web fonts' widths, so text holds its place
+   when the web fonts arrive (site_nav.py FONT_FALLBACK_CSS) */
+@font-face { font-family: "Newsreader Fallback"; src: local("Georgia"); size-adjust: 95.7%; ascent-override: 77.3%; descent-override: 27.2%; line-gap-override: 0%; }
+@font-face { font-family: "Newsreader Fallback"; font-weight: 600 800; src: local("Georgia Bold"), local("Georgia-Bold"); size-adjust: 88.7%; ascent-override: 83.5%; descent-override: 29.3%; line-gap-override: 0%; }
+@font-face { font-family: "Newsreader Fallback"; font-style: italic; src: local("Georgia Italic"), local("Georgia-Italic"); size-adjust: 88.2%; ascent-override: 83.9%; descent-override: 29.5%; line-gap-override: 0%; }
+@font-face { font-family: "Libre Franklin Fallback"; src: local("Arial"); size-adjust: 103.4%; ascent-override: 93.8%; descent-override: 24.2%; line-gap-override: 0%; }
 """

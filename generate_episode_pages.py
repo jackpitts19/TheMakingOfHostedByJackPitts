@@ -14,11 +14,13 @@ URL (../share-cards/<slug>.png) always matches.
 import collections
 import json
 import re
+import sys
 from html import escape
 from urllib.parse import quote
 
 from seo_urls import BASE_URL as SITE_URL
 from seo_urls import ROOT, article_pages, episode_path, episode_slug, source_file_for, to_url
+from portraits import portrait_html
 from seo_titles import GUEST_LINES, GUEST_ORGS, SEO_TITLES
 from sync_latest_episode import truncate_at_word
 
@@ -122,6 +124,17 @@ def split_title(title):
     return title, ""
 
 
+def card_title_html(title):
+    """A title for a card or list row: "Topic | Guest" puts the guest below.
+
+    A raw pipe would otherwise start a line wherever the title wraps.
+    """
+    topic, pipe, name = (title or "").strip().rpartition(" | ")
+    if not pipe:
+        return nowrap_hyphenated(escape(name))
+    return f'{nowrap_hyphenated(escape(topic))} <span class="title-guest">{escape(name)}</span>'
+
+
 def seo_title_for(ep):
     """Search title: episodes.js seoTitle, else seo_titles.py, else the published title."""
     return (ep.get("seoTitle") or "").strip() or SEO_TITLES.get(episode_slug(ep)) or ep.get("title", "")
@@ -213,35 +226,103 @@ def issue_label(n):
     return f"No. {n:02d}"
 
 
-def build_player(ep):
-    """The embed for this episode and the accessible name of its wrapper."""
-    spotify_url = (ep.get("links") or {}).get("spotify") or SHOW_SPOTIFY
-    embed = spotify_embed_src(spotify_url)
+# Videos whose owner settings stop them playing on other sites. The Watch
+# button stays a plain link to YouTube for these.
+VIDEOS_WITHOUT_EMBED = frozenset({"8btgGuiJJjk"})
 
-    # Prefer a player that plays THIS episode. A Spotify *episode* URL wins;
-    # otherwise Apple's per-episode player (resolved by resolve_episode_links.py).
-    # The show-level Spotify player surfaces the latest episode, not this one,
-    # so it is only a last resort.
-    is_episode_embed = bool(embed and "/embed/episode/" in embed)
+PLAY_ICON = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3.5v17a1 1 0 001.5.86l14-8.5a1 1 0 000-1.72l-14-8.5A1 1 0 006 3.5z"/></svg>'
+
+
+def youtube_video_id(ep):
+    """The episode's own video, or "" when the link is only the channel."""
+    m = re.search(r"youtube\.com/watch\?v=([A-Za-z0-9_-]{11})", (ep.get("links") or {}).get("youtube") or "")
+    return m.group(1) if m else ""
+
+
+def audio_embed(ep):
+    """(platform, page link, embed URL) for the audio player, or None.
+
+    Prefer a player that plays THIS episode. A Spotify *episode* URL wins;
+    otherwise Apple's per-episode player (resolved by resolve_episode_links.py).
+    The show-level Spotify player surfaces the latest episode, not this one,
+    so it is only a last resort.
+    """
+    links = ep.get("links") or {}
+    spotify_url = links.get("spotify") or SHOW_SPOTIFY
+    spotify = spotify_embed_src(spotify_url)
     apple_id = str(ep.get("appleEpisodeId") or "").strip()
-    if not is_episode_embed and apple_id:
-        return "Apple Podcasts player", (
-            f'<iframe title="Play this episode on Apple Podcasts" '
-            f'src="https://embed.podcasts.apple.com/us/podcast/id{APPLE_PODCAST_ID}?i={apple_id}&amp;theme=auto" '
-            f'height="175" frameBorder="0" '
-            f'allow="autoplay *; encrypted-media *; clipboard-write" '
-            f'sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-top-navigation-by-user-activation" '
-            f'loading="lazy"></iframe>'
-        )
+    if apple_id and not (spotify and "/embed/episode/" in spotify):
+        embed = f"https://embed.podcasts.apple.com/us/podcast/id{APPLE_PODCAST_ID}?i={apple_id}&theme=auto"
+        return "Apple Podcasts", links.get("apple") or SHOW_APPLE, embed
+    if spotify:
+        return "Spotify", spotify_url, spotify
+    return None
 
-    if not embed:
-        return "Episode player", ""
-    return "Spotify player", (
-        f'<iframe title="Play this episode on Spotify" src="{embed}" '
-        f'height="232" frameBorder="0" allowfullscreen="" '
-        f'allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" '
-        f'loading="lazy"></iframe>'
+
+def play_button(href, label, css="", embed="", kind="", title=""):
+    data = (
+        f' data-embed="{escape(embed)}" data-embed-kind="{kind}" data-embed-title="{escape(title)}"'
+        if embed else ""
     )
+    return (
+        f'<a class="play-btn{css}" href="{escape(href)}" target="_blank" rel="noopener"{data}>'
+        f"{PLAY_ICON if not css else ''}{label}</a>"
+    )
+
+
+def build_play_buttons(ep, guest_label):
+    """Watch and Listen. Returns (the player's accessible name, the buttons).
+
+    Both are ordinary links. player.js turns them into an in-page player, so
+    nothing loads from YouTube, Apple or Spotify until someone presses play.
+    """
+    buttons = []
+    video = youtube_video_id(ep)
+    if video:
+        playable = video not in VIDEOS_WITHOUT_EMBED
+        buttons.append(play_button(
+            f"https://www.youtube.com/watch?v={video}",
+            "Watch the interview" if playable else "Watch on YouTube",
+            embed=f"https://www.youtube-nocookie.com/embed/{video}?autoplay=1&rel=0" if playable else "",
+            kind="video",
+            title=f"Video: {guest_label}",
+        ))
+    audio = audio_embed(ep)
+    if not audio:
+        return "Episode player", "\n      ".join(buttons)
+    platform, href, embed = audio
+    buttons.append(play_button(
+        href,
+        "Listen here" if video else "Listen to the interview",
+        css=" is-line" if video else "",
+        embed=embed,
+        kind="audio",
+        title=f"{platform} player: {guest_label}",
+    ))
+    return f"{platform} player" if not video else "Episode player", "\n      ".join(buttons)
+
+
+def build_app_links(ep, guest_label):
+    """Open the episode in an app. Says so when a link is only the show page.
+
+    `or`, not dict.get(k, default): an empty or null link is present as a key,
+    so get()'s default never fires. escape() because links.apple comes from
+    Apple's API, and a quote in a URL would inject an attribute.
+    """
+    links = ep.get("links") or {}
+    rows = (
+        ("Spotify", "Listen on Spotify", links.get("spotify") or SHOW_SPOTIFY, "/episode/"),
+        ("Apple Podcasts", "Apple Podcasts", links.get("apple") or SHOW_APPLE, "i="),
+        ("YouTube", "YouTube", links.get("youtube") or SHOW_YT, "watch?v="),
+    )
+    out = []
+    for name, spoken, href, episode_mark in rows:
+        own_page = episode_mark in href
+        label = f"{spoken}: {guest_label}" if own_page else f"{name}, the show's page"
+        out.append(
+            f'<a href="{escape(href)}" target="_blank" rel="noopener" aria-label="{escape(label)}">{name}</a>'
+        )
+    return "\n      ".join(out)
 
 
 def written_guest_line(ep):
@@ -330,6 +411,10 @@ SHARE_SCRIPT = """<script>
 </script>"""
 
 
+COVER_SIZES = "(max-width: 720px) calc(100vw - 32px), 430px"
+RELATED_SIZES = "(max-width: 720px) 96px, 230px"
+
+
 def build_related_cards(all_eps, current_idx, total):
     out = []
     pool = []
@@ -342,13 +427,14 @@ def build_related_cards(all_eps, current_idx, total):
             break
     for i, ep in pool:
         ep_issue = total - i
-        title = escape(ep.get("title", "") or "")
+        title = card_title_html(ep.get("title"))
         dur = escape(ep.get("duration", "") or "")
         out.append(
             f'<a class="r-card" href="{episode_path(ep)}">'
-            f'<div class="r-issue">ISSUE {issue_label(ep_issue)}</div>'
+            f'{portrait_html(ep, ep_issue, RELATED_SIZES, decorative=True, transition=True)}'
+            f'<div><div class="r-issue">Issue {issue_label(ep_issue)}</div>'
             f'<div class="r-title">{title}</div>'
-            f'<div class="r-dur">{dur}</div>'
+            f'<div class="r-dur">{dur}</div></div>'
             '</a>'
         )
     return "\n".join(out) or '<p style="color: var(--ink-soft);">More episodes coming soon.</p>'
@@ -548,6 +634,47 @@ def long_description_for(ep):
     return desc
 
 
+# A sentence end, for paragraph breaks only. The feed's own line breaks are
+# lost when its notes are flattened to text.
+SENTENCE_END_RE = re.compile(r"(?<=[.!?])\s+(?=[A-Z\u201c\"])")
+# "Connect with Jane: https://..." and the sign-off start their own paragraph.
+NOTE_START_RE = re.compile(r"(?:In|On) this episode|Connect with|Learn more|Check out|Enjoyed the")
+URL_RE = re.compile(r"https?://[^\s<>\"]+[^\s<>\".,;:!?)]")
+# The gap after a bare address, where the feed had a line break.
+AFTER_URL_RE = re.compile(r"(https?://\S+)\s+(?=[A-Z])")
+PARAGRAPH_TARGET = 320
+
+
+def description_paragraphs(text):
+    """The episode notes as readable paragraphs. Every word is kept, in order."""
+    paragraphs = [""]
+    for chunk in AFTER_URL_RE.sub(lambda m: m.group(1) + "\n", text).split("\n"):
+        for n, sentence in enumerate(SENTENCE_END_RE.split(chunk.strip())):
+            starts_new = n == 0 or NOTE_START_RE.match(sentence) or len(paragraphs[-1]) >= PARAGRAPH_TARGET
+            if starts_new and paragraphs[-1]:
+                paragraphs = [*paragraphs, sentence]
+            else:
+                paragraphs = [*paragraphs[:-1], f"{paragraphs[-1]} {sentence}".strip()]
+    return [p for p in paragraphs if p]
+
+
+def linked(text):
+    """Escaped text with its web addresses turned into links."""
+    out, at = [], 0
+    for m in URL_RE.finditer(text):
+        shown = re.sub(r"^https?://(?:www\.)?|/$", "", m.group(0))
+        out += [
+            escape(text[at:m.start()]),
+            f'<a href="{escape(m.group(0))}" target="_blank" rel="noopener">{escape(shown)}</a>',
+        ]
+        at = m.end()
+    return "".join([*out, escape(text[at:])])
+
+
+def build_description(ep):
+    return "\n    ".join(f"<p>{linked(p)}</p>" for p in description_paragraphs(long_description_for(ep)))
+
+
 def build_page_html(idx, ep, all_eps, total):
     """The full HTML for one episode page. Pure, so tests can inspect it."""
     slug = episode_slug(ep)
@@ -562,13 +689,10 @@ def build_page_html(idx, ep, all_eps, total):
     headline_html = nowrap_hyphenated(headline_html)
     subhead_block = f'<p class="hero-sub">{nowrap_hyphenated(escape(sub))}</p>' if sub else ""
 
-    description_long = escape(long_description_for(ep))
-
-    links = ep.get("links") or {}
     canonical = to_url(episode_path(ep))
     social_title = seo_title_for(ep)
     guest_label = guest or title
-    player_label, player_html = build_player(ep)
+    player_label, play_buttons = build_play_buttons(ep, guest_label)
 
     page = PAGE_TMPL.format(
         page_title=escape(page_title(social_title)),
@@ -585,20 +709,14 @@ def build_page_html(idx, ep, all_eps, total):
         headline_html=headline_html,
         subhead_block=subhead_block,
         player_label=player_label,
-        player_html=player_html,
-        guest_label=escape(guest_label),
+        play_buttons=play_buttons,
+        app_links=build_app_links(ep, guest_label),
+        portrait=portrait_html(ep, issue_no, COVER_SIZES, priority=True, transition=True),
         share_row=build_share_row(canonical, social_title, guest_label),
         share_script=SHARE_SCRIPT,
-        spotify=escape(links.get("spotify") or SHOW_SPOTIFY),
-        apple=escape(links.get("apple") or SHOW_APPLE),
-        youtube=escape(links.get("youtube") or SHOW_YT),
-        description_long=description_long,
+        description_html=build_description(ep),
         guest_block=build_guest_block(ep, issue_no),
         slug=slug,
-        # `or` not dict.get(k, default): an empty-string or null link is present
-        # as a key, so get()'s default never fires and the page ships href=""
-        # or href="None". escape() because links.apple comes from Apple's API,
-        # and a quote in a URL would inject an arbitrary attribute.
         related_cards=build_related_cards(all_eps, idx, total),
         related_reading=build_related_reading(idx, slug),
         guest_request=GUEST_REQUEST,

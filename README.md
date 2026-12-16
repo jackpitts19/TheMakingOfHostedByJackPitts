@@ -6,11 +6,12 @@ Live site: https://themakingofhostedbyjackpitts.com
 
 ## What's in here
 
-- `index.html`: the homepage (hero, latest episode, catalog picks, recent episodes, listen strip), with an inline render script.
+- `index.html`: the homepage. The episode sections between `FALLBACK:` markers are written by `update_home_fallback.py`; everything else is edited by hand. No script builds it in the browser.
 - `about.html`, `press.html`, `be-a-guest.html`: the host bio (`/about`), press coverage and press kit (`/press`), and how to come on the show (`/be-a-guest`). Guest requests go by email from that page; there is no form or server code.
 - `site.css`: the shared stylesheet for the homepage and those three pages.
 - `site_nav.py`: the primary nav links and the minimal footer every page carries; generators import them, and the tests check every page against them. The footer does not list episodes; `/episodes` links them all.
-- `marquee.js`: paints the past-guests band on `/be-a-guest` from `episodes.js`.
+- `player.js`: opens the video or audio player on the page, only after a visitor presses a Watch, Listen or Play button. Without JavaScript the buttons are plain links.
+- `portraits/`: guest portraits, cut from each episode's cover art and toned to match.
 - `episodes.js`: the source of truth for the episode list. Exposes `window.EPISODES`.
 - `episodes/`: one polished, magazine-style page per episode.
 - `episodes.html`: the episode archive served at `/episodes`.
@@ -22,7 +23,10 @@ Live site: https://themakingofhostedbyjackpitts.com
 - `generate_share_cards.py`: regenerates the share cards from `episodes.js`. Type setting (fonts, kerning, ligatures) lives in `card_type.py`.
 - `generate_episode_pages.py`: regenerates the per-episode HTML pages from `episodes.js`.
 - `generate_episode_archive.py`: regenerates `episodes.html` from `episodes.js`.
-- `update_home_fallback.py`: refreshes the homepage's no-JS fallback markup.
+- `generate_portraits.py`: makes any missing guest portraits (needs Pillow and the feed). `portrait_crops.py` says where the guest is in each cover.
+- `portraits.py`: the portrait markup and styles every generator uses. With no portrait on file it prints the issue number instead.
+- `episode_topics.py`: which topic buttons on `/episodes` each episode appears under. Untagged episodes still show under All episodes.
+- `update_home_fallback.py`: writes the homepage's cover, recent episodes, Where to Start picks and episode schema.
 - `generate_sitemap.py`: regenerates `sitemap.xml` from `episodes.js` + `articles/`.
 - `validate_seo.py`: fails the build on any indexing defect. Run it before pushing.
 - `generate_logo_webp.py`: rebuilds `logo.webp` from `logo.png`. Run if the logo changes.
@@ -60,6 +64,7 @@ order (the sitemap validates against the files the earlier steps produce):
 
 ```bash
 python3 generate_share_cards.py       # needs Pillow: pip install pillow
+python3 generate_portraits.py         # needs Pillow; makes only missing portraits
 python3 generate_episode_pages.py
 python3 generate_episode_archive.py
 python3 update_home_fallback.py
@@ -72,6 +77,13 @@ Tests:
 ```bash
 python3 -m unittest discover tests
 ```
+
+### Adding a guest portrait
+
+The sync makes one for every new episode. It does not know where the guest is in
+the cover art, so it uses the whole cover until you add a line to
+`portrait_crops.py` (left, top, width, measured on a 1400px cover). The next run
+replaces the picture. Optionally add the episode's topics to `episode_topics.py`.
 
 ### Adding an article
 
