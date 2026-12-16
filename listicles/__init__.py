@@ -31,6 +31,7 @@ from listicles import (
     how_i_built_this,
     leadership,
     like_acquired,
+    like_founders,
     private_equity,
     small_business,
     startup,
@@ -50,4 +51,5 @@ ALL = (
     family_business.LISTICLE,
     like_acquired.LISTICLE,
     private_equity.LISTICLE,
+    like_founders.LISTICLE,
 )

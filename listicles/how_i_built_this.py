@@ -138,10 +138,10 @@ LISTICLE = dict(
                    strengths="If your favorite part of How I Built This is the moment a company almost fails, "
                              "Acquired spends hours on those moments, working from research rather than one "
                              "founder's memory. Its " + cite("feed", ACQUIRED_FEED_URL)
-                             + " lists 2026 episodes on companies including Ferrari, Costco, Rolex, Vanguard, Disney (in two parts), "
+                             + " lists 2026 episodes on companies including Ferrari, Vanguard, Disney (in two parts), "
                              "The Home Depot, and Seinfeld, most running about 3.5 to 4.5 hours.",
                    consider="There is no founder in the chair, and new episodes arrive about once a month, the "
-                            "latest on October 18, 2026, so it works as a long weekend listen rather than a "
+                            "latest on December 6, 2026, so it works as a long weekend listen rather than a "
                             "weekly habit.",
                    included="It covers the same kind of famous companies as How I Built This, but tells the "
                             "story from the outside, end to end, and the feed goes back to October 2015."),
