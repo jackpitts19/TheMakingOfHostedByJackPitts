@@ -241,11 +241,11 @@ LISTICLE = dict(
         ("Disclosure and Methodology", DISCLOSURE),
         ("What Acquired Released in 2026",
          "<p>Acquired is two hosts, Ben Gilbert and David Rosenthal, telling the full story of one company per "
-         "episode. Its " + cite("feed", ACQUIRED_FEED_URL) + " lists 11 episodes released in 2026: the NFL, "
-         "Formula 1, Ferrari, Costco, Rolex, Vanguard, two parts on Disney, The Home Depot, Seinfeld, and LEGO "
-         "on December 6. The median 2026 episode runs about four hours, and the longest, Rolex, runs close to "
-         "five.</p>\n"
-         "    <p>That pace is the reason this list exists. Eleven episodes a year leaves most weeks without one. "
+         "episode. Its " + cite("feed", ACQUIRED_FEED_URL) + " shows nine new episodes in 2026: the NFL, "
+         "Formula 1, Ferrari, Vanguard, two parts on Disney, The Home Depot, Seinfeld, and LEGO on December 6. "
+         "It also reposted two older ones, Costco and Rolex, in May. The median new episode runs about four "
+         "hours, and the longest, the second Disney part, runs about four and a half.</p>\n"
+         "    <p>That pace is the reason this list exists. Nine new episodes a year leaves most weeks without one. "
          "The companion show " + cite("ACQ2", ACQ2_FEED_URL) + ", which its feed describes as conversations "
          "with experts on topics related to Acquired, last released an episode on December 7, 2025, with "
          "Andrew Ross Sorkin. So we left it off the ranking, since every show here had to publish in 2026.</p>\n"
@@ -315,9 +315,9 @@ LISTICLE = dict(
          "companies. Invest Like the Best also hosts founders at times, such as Michael Dell in December 2026, "
          "and Founders tells founder stories from their biographies."),
         ("How long are Acquired episodes?",
-         "Acquired's 2026 episodes ran about three to five hours, with a median of about four. Costco was the "
-         "shortest at under three hours, and Rolex the longest at close to five, according to the show's "
-         "feed."),
+         "Acquired's new 2026 episodes ran about three and a half to four and a half hours, with a median of "
+         "about four. The Home Depot was the shortest, and the second part on Disney was the longest, "
+         "according to the show's feed."),
         ("How did you choose these podcasts like Acquired?",
          "We listed the reasons people like Acquired, the story, the analysis, the investing view, and the "
          "people who built the company, and picked shows that deliver at least one. Every show released "
